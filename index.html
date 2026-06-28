@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Pickl@tPilit — Book a Court</title>
+<meta name="description" content="Book pickleball courts at Pickl@tPilit. 4 courts, open 8AM–12MN.">
+<style>
+  /* ── Reset & Base ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --forest: #0f3d1e; --leaf: #1a5c2e; --mint: #3d9b50; --mint-light: #e8f5eb;
+    --cream: #f6f5f1; --white: #ffffff; --ink: #111111; --muted: #6b6b6b;
+    --border: #e0e0d8; --red: #c0392b; --red-light: #fdf0ef;
+    --amber: #e67e22; --amber-light: #fef7ee; --blue: #2563eb;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,.08); --shadow: 0 4px 16px rgba(0,0,0,.1);
+    --radius: 10px; --radius-sm: 6px;
+  }
+  html { font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif; font-size: 15px; }
+  body { background: var(--cream); color: var(--ink); min-height: 100vh; -webkit-font-smoothing: antialiased; }
+  button { font-family: inherit; cursor: pointer; border: none; transition: opacity .15s, background .15s; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  input, select, textarea { font-family: inherit; font-size: 14px; }
+  a { color: var(--forest); }
+  img { max-width: 100%; }
+
+  /* ── Layout ── */
+  .container { max-width: 680px; margin: 0 auto; padding: 0 16px; }
+  .card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); }
+
+  /* ── Nav ── */
+  #nav {
+    background: var(--forest); height: 54px; display: flex; align-items: center;
+    padding: 0 16px; position: sticky; top: 0; z-index: 100;
+    justify-content: space-between;
+  }
+  #nav .brand { color: var(--white); font-weight: 800; font-size: 17px; letter-spacing: -.03em; text-decoration: none; }
+  #nav .brand span { color: #5ecf73; }
+  #nav .nav-links { display: flex; gap: 6px; }
+  #nav .nav-btn {
+    background: rgba(255,255,255,.12); color: rgba(255,255,255,.85);
+    border: 1px solid rgba(255,255,255,.2); border-radius: 7px;
+    padding: 5px 12px; font-size: 13px; font-weight: 500;
+  }
+  #nav .nav-btn.active, #nav .nav-btn:hover { background: rgba(255,255,255,.22); color: #fff; }
+
+  /* ── Screens ── */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* ── Hero ── */
+  .hero { background: var(--forest); padding: 24px 16px 18px; text-align: center; }
+  .hero h1 { color: #fff; font-size: 20px; font-weight: 800; letter-spacing: -.03em; margin-bottom: 4px; }
+  .hero p { color: rgba(255,255,255,.6); font-size: 13px; margin-bottom: 16px; }
+
+  /* ── Date pills ── */
+  .date-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; justify-content: flex-start; }
+  .date-strip::-webkit-scrollbar { display: none; }
+  .date-pill {
+    flex-shrink: 0; background: rgba(255,255,255,.13); color: rgba(255,255,255,.8);
+    border: 1px solid rgba(255,255,255,.15); border-radius: 8px;
+    padding: 6px 11px; font-size: 12px; font-weight: 600; line-height: 1.3;
+    cursor: pointer; text-align: center;
+  }
+  .date-pill.active { background: #5ecf73; color: var(--forest); border-color: #5ecf73; }
+  .date-pill .dow { font-size: 11px; opacity: .8; }
+
+  /* ── Legend ── */
+  .legend {
+    background: var(--white); border-bottom: 1px solid var(--border);
+    padding: 8px 16px; display: flex; gap: 14px; font-size: 11px;
+    color: var(--muted); align-items: center; overflow-x: auto; scrollbar-width: none;
+  }
+  .legend-item { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+
+  /* ── Grid ── */
+  .grid-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .grid { min-width: 400px; padding: 10px 14px 80px; }
+  .grid-header { display: grid; grid-template-columns: 48px repeat(4, 1fr); gap: 3px; margin-bottom: 3px; }
+  .grid-header span { text-align: center; font-size: 11px; font-weight: 700; color: var(--forest); padding: 3px 0; }
+  .grid-row { display: grid; grid-template-columns: 48px repeat(4, 1fr); gap: 3px; margin-bottom: 3px; }
+  .grid-time { font-size: 10px; color: var(--muted); display: flex; align-items: center; justify-content: flex-end; padding-right: 5px; }
+  .slot {
+    height: 32px; border-radius: 4px; border: 1px solid var(--border);
+    background: var(--white); cursor: pointer; display: flex;
+    align-items: center; justify-content: center; font-size: 10px;
+    font-weight: 600; user-select: none; transition: background .1s;
+  }
+  .slot.open:hover { background: #d4f0da; border-color: var(--mint); }
+  .slot.selected { background: var(--forest); border-color: var(--forest); color: #fff; }
+  .slot.locked { background: #fef7ee; border-color: #f6c47b; color: var(--amber); }
+  .slot.pending { background: #fff3cd; border-color: #ffc107; color: #856404; }
+  .slot.confirmed { background: #fde8e6; border-color: #e8a09a; color: var(--red); }
+  .slot.blocked { background: #ebebeb; border-color: #d0d0d0; color: #aaa; cursor: default; }
+
+  /* ── Rate info ── */
+  .rate-info { text-align: center; padding: 8px 16px; font-size: 11px; color: var(--muted); }
+
+  /* ── Floating cart ── */
+  #cart {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+    background: var(--white); border-top: 2px solid var(--mint);
+    padding: 12px 16px; box-shadow: 0 -4px 20px rgba(0,0,0,.1);
+    display: none;
+  }
+  #cart .cart-inner { max-width: 680px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  #cart .cart-meta { font-size: 11px; color: var(--muted); }
+  #cart .cart-total { font-weight: 800; font-size: 18px; color: var(--forest); }
+
+  /* ── Buttons ── */
+  .btn { border-radius: 8px; padding: 9px 18px; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-primary { background: var(--forest); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--leaf); }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-danger:hover:not(:disabled) { background: #a93226; }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover:not(:disabled) { background: var(--cream); }
+  .btn-sm { padding: 5px 11px; font-size: 12px; border-radius: 6px; }
+  .btn-full { width: 100%; justify-content: center; padding: 13px; font-size: 15px; }
+
+  /* ── Forms ── */
+  .form-group { margin-bottom: 14px; }
+  .form-label { display: block; font-size: 12px; font-weight: 600; color: var(--ink); margin-bottom: 5px; }
+  .form-input {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
+    font-size: 14px; outline: none; transition: border .15s;
+  }
+  .form-input:focus { border-color: var(--forest); }
+  .form-hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* ── Steps ── */
+  .steps { display: flex; gap: 0; margin-bottom: 20px; }
+  .step { flex: 1; text-align: center; font-size: 12px; font-weight: 600; color: var(--muted); padding: 8px 0; border-bottom: 2px solid var(--border); }
+  .step.active { color: var(--forest); border-color: var(--forest); }
+  .step.done { color: var(--mint); border-color: var(--mint); }
+
+  /* ── Summary rows ── */
+  .summary-row { display: flex; justify-content: space-between; align-items: flex-start; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .summary-row:last-child { border-bottom: none; }
+  .summary-label { color: var(--muted); font-size: 11px; }
+
+  /* ── Status pills ── */
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; }
+  .pill-pending  { background: #fff3cd; color: #856404; }
+  .pill-confirmed{ background: #d4edda; color: #155724; }
+  .pill-cancelled{ background: #f8d7da; color: var(--red); }
+  .pill-expired  { background: #ebebeb; color: #888; }
+  .pill-locked   { background: #fef7ee; color: var(--amber); }
+
+  /* ── Alert ── */
+  .alert { padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 14px; }
+  .alert-error { background: var(--red-light); color: var(--red); border: 1px solid #e8a09a; }
+  .alert-success { background: #d4edda; color: #155724; border: 1px solid #b2dfbb; }
+  .alert-info { background: var(--mint-light); color: var(--forest); border: 1px solid #b2dfbb; }
+  .alert-warn { background: var(--amber-light); color: #7a4200; border: 1px solid #f6c47b; }
+
+  /* ── Upload zone ── */
+  .upload-zone {
+    border: 2px dashed var(--border); border-radius: 10px;
+    padding: 28px 16px; text-align: center; cursor: pointer;
+    transition: border .2s, background .2s;
+  }
+  .upload-zone:hover, .upload-zone.drag { border-color: var(--mint); background: var(--mint-light); }
+  .upload-zone input { display: none; }
+  .upload-icon { font-size: 32px; margin-bottom: 8px; }
+  .upload-thumb { max-height: 160px; border-radius: 8px; margin-top: 10px; object-fit: contain; }
+
+  /* ── Timer ── */
+  .timer { font-size: 24px; font-weight: 800; color: var(--amber); text-align: center; margin: 8px 0; }
+  .timer.urgent { color: var(--red); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.6} }
+
+  /* ── Admin tabs ── */
+  .tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 16px; gap: 0; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { padding: 9px 16px; font-size: 13px; font-weight: 600; color: var(--muted); background: none; border: none; border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; }
+  .tab.active { color: var(--forest); border-color: var(--forest); }
+
+  /* ── Table ── */
+  .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .tbl th { text-align: left; padding: 8px 10px; font-size: 11px; font-weight: 700; color: var(--muted); border-bottom: 1px solid var(--border); text-transform: uppercase; letter-spacing: .04em; }
+  .tbl td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .tbl tr:last-child td { border-bottom: none; }
+  .tbl tr:hover td { background: var(--cream); }
+
+  /* ── Booking card (admin) ── */
+  .bk-card { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+  .bk-card:last-child { border-bottom: none; }
+  .bk-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+  .bk-ref { font-weight: 700; font-size: 14px; }
+  .bk-meta { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+  .bk-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+
+  /* ── Spinner ── */
+  .spinner { width: 20px; height: 20px; border: 2px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; display: inline-block; }
+  .spinner-dark { border-color: rgba(0,0,0,.15); border-top-color: var(--forest); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Fullscreen loader ── */
+  #loader { position: fixed; inset: 0; background: var(--forest); display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 14px; z-index: 999; }
+  #loader .spinner { width: 36px; height: 36px; border-width: 3px; }
+  #loader p { color: rgba(255,255,255,.6); font-size: 13px; letter-spacing: .05em; }
+
+  /* ── GCash box ── */
+  .gcash-box { background: var(--mint-light); border: 1px solid #b2dfbb; border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; }
+  .gcash-number { font-size: 22px; font-weight: 800; color: var(--forest); margin: 4px 0; }
+  .gcash-name { font-size: 12px; color: var(--muted); }
+
+  /* ── Receipt preview ── */
+  #receipt-preview-modal {
+    position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 200;
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  #receipt-preview-modal.open { display: flex; }
+  #receipt-preview-modal img { max-height: 85vh; max-width: 100%; border-radius: 10px; }
+  #receipt-preview-modal .close-modal { position: absolute; top: 16px; right: 16px; background: rgba(255,255,255,.2); color: #fff; border: none; border-radius: 50%; width: 36px; height: 36px; font-size: 18px; cursor: pointer; }
+
+  /* ── Confirm screen ── */
+  .confirm-icon { font-size: 52px; text-align: center; margin: 8px 0 12px; }
+  .ref-badge { background: var(--cream); border-radius: 10px; padding: 14px; text-align: center; margin-bottom: 16px; }
+  .ref-badge .ref-num { font-size: 26px; font-weight: 800; color: var(--forest); letter-spacing: .08em; }
+  .ref-badge .ref-hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+  /* ── Step-by-step what happens next ── */
+  .next-steps { list-style: none; counter-reset: steps; }
+  .next-steps li { counter-increment: steps; display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; align-items: flex-start; }
+  .next-steps li:last-child { border-bottom: none; }
+  .next-steps li::before { content: counter(steps); min-width: 24px; height: 24px; background: var(--forest); color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+
+  /* ── Responsive ── */
+  @media (max-width: 480px) {
+    .bk-header { flex-direction: column; }
+    #nav .brand { font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- LOADER -->
+<div id="loader">
+  <div class="spinner"></div>
+  <p>Loading courts…</p>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- NAV -->
+<nav id="nav">
+  <a class="brand" href="#" onclick="showScreen('calendar')">Pickl<span>@t</span>Pilit</a>
+  <div class="nav-links">
+    <button class="nav-btn" onclick="showScreen('mybookings')">My Bookings</button>
+    <button class="nav-btn" id="admin-nav-btn" onclick="showScreen('admin')">Admin</button>
+  </div>
+</nav>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SCREEN: CALENDAR (public) -->
+<div id="screen-calendar" class="screen">
+  <div class="hero">
+    <h1>Book a Pickleball Court 🏓</h1>
+    <p>Select your time slots below — you'll complete the booking in the next step.</p>
+    <div class="container">
+      <div class="date-strip" id="date-strip"></div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--white);border:1px solid var(--border)"></div>Open</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--forest)"></div>Selected</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#fef7ee;border:1px solid #f6c47b"></div>Held (5 min)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#fff3cd;border:1px solid #ffc107"></div>Pending payment</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#fde8e6;border:1px solid #e8a09a"></div>Booked</div>
+    <div class="legend-item"><div class="legend-dot" style="background:#ebebeb"></div>Unavailable</div>
+  </div>
+
+  <div class="grid-wrap">
+    <div class="grid container">
+      <div class="grid-header">
+        <span></span>
+        <span>Court 1</span><span>Court 2</span><span>Court 3</span><span>Court 4</span>
+      </div>
+      <div id="grid-rows"></div>
+    </div>
+  </div>
+
+  <div class="rate-info">
+    ₱500/hr · Weekday before 5 PM &nbsp;|&nbsp; ₱600/hr · Weekday 5 PM+ & weekends
+  </div>
+</div>
+
+<!-- Floating cart -->
+<div id="cart">
+  <div class="cart-inner container">
+    <div>
+      <div class="cart-meta" id="cart-meta">0 slots selected</div>
+      <div class="cart-total" id="cart-total">₱0</div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-ghost btn-sm" onclick="clearSelection()">Clear</button>
+      <button class="btn btn-primary" onclick="startBooking()">Reserve →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SCREEN: BOOKING STEP 1 — Details -->
+<div id="screen-step1" class="screen">
+  <div class="container" style="padding-top:24px;padding-bottom:80px">
+    <button class="btn btn-ghost btn-sm" onclick="showScreen('calendar')" style="margin-bottom:16px">← Back</button>
+    <div class="steps">
+      <div class="step active">1 · Your details</div>
+      <div class="step" id="step2-tab">2 · Pick slot</div>
+      <div class="step" id="step3-tab">3 · Pay</div>
+    </div>
+    <div class="card" style="padding:20px">
+      <h2 style="font-size:17px;font-weight:800;color:var(--forest);margin-bottom:4px">Your details</h2>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:18px">We'll use this to contact you about your booking.</p>
+
+      <div class="form-group">
+        <label class="form-label">First name</label>
+        <input class="form-input" id="inp-firstname" type="text" placeholder="Juan" autocomplete="given-name">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Last name</label>
+        <input class="form-input" id="inp-lastname" type="text" placeholder="dela Cruz" autocomplete="family-name">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Phone number</label>
+        <input class="form-input" id="inp-phone" type="tel" placeholder="09XX XXX XXXX" autocomplete="tel">
+        <div class="form-hint">Philippine mobile number</div>
+      </div>
+
+      <div id="step1-error" class="alert alert-error" style="display:none"></div>
+
+      <button class="btn btn-primary btn-full" onclick="goStep2()">Next: Pick your slot →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SCREEN: BOOKING STEP 2 — Slot picker (inherits calendar selection) -->
+<div id="screen-step2" class="screen">
+  <div class="container" style="padding-top:24px;padding-bottom:80px">
+    <button class="btn btn-ghost btn-sm" onclick="showScreen('step1')" style="margin-bottom:16px">← Back</button>
+    <div class="steps">
+      <div class="step done">1 · Your details</div>
+      <div class="step active">2 · Pick slot</div>
+      <div class="step" id="step3-tab2">3 · Pay</div>
+    </div>
+
+    <div class="alert alert-info" style="margin-bottom:14px">
+      Tap slots to select or deselect. Confirm when ready — your slot will be held for <strong>5 minutes</strong> while you pay.
+    </div>
+
+    <!-- Mini calendar embedded in step 2 -->
+    <div class="hero" style="padding:14px 0 12px;margin-bottom:14px;border-radius:var(--radius)">
+      <div class="container">
+        <div class="date-strip" id="date-strip-2"></div>
+      </div>
+    </div>
+
+    <div class="grid-wrap">
+      <div class="grid" style="padding-bottom:20px">
+        <div class="grid-header">
+          <span></span>
+          <span>Court 1</span><span>Court 2</span><span>Court 3</span><span>Court 4</span>
+        </div>
+        <div id="grid-rows-2"></div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:16px;margin-top:8px">
+      <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px">Booking summary</div>
+      <div id="step2-summary">
+        <div style="color:var(--muted);font-size:13px">No slots selected yet. Tap the grid above.</div>
+      </div>
+      <div id="step2-total" style="font-weight:800;font-size:17px;color:var(--forest);margin-top:10px;display:none"></div>
+    </div>
+
+    <div id="step2-error" class="alert alert-error" style="display:none;margin-top:12px"></div>
+    <button class="btn btn-primary btn-full" style="margin-top:12px" id="hold-btn" onclick="holdSlots()">
+      Hold these slots & pay →
+    </button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SCREEN: BOOKING STEP 3 — Pay -->
+<div id="screen-step3" class="screen">
+  <div class="container" style="padding-top:24px;padding-bottom:80px">
+    <div class="steps">
+      <div class="step done">1 · Your details</div>
+      <div class="step done">2 · Pick slot</div>
+      <div class="step active">3 · Pay</div>
+    </div>
+
+    <!-- Timer -->
+    <div class="card" style="padding:14px 16px;margin-bottom:14px;text-align:center">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:2px">⏱ Slot held for</div>
+      <div class="timer" id="hold-timer">05:00</div>
+      <div style="font-size:12px;color:var(--muted)">Pay and upload receipt before time expires</div>
+    </div>
+
+    <!-- Booking summary -->
+    <div class="card" style="padding:16px;margin-bottom:14px">
+      <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">Your booking</div>
+      <div id="step3-summary"></div>
+      <div id="step3-total" style="font-weight:800;font-size:17px;color:var(--forest);margin-top:10px"></div>
+    </div>
+
+    <!-- GCash -->
+    <div class="gcash-box">
+      <div style="font-weight:700;margin-bottom:4px;color:var(--forest)">💸 Pay via GCash</div>
+      <div>Send <strong id="pay-amount"></strong> to:</div>
+      <div class="gcash-number">0917 XXX XXXX</div>
+      <div class="gcash-name">Account name: Pickl@tPilit</div>
+      <div style="margin-top:8px;font-size:12px;color:var(--muted)">After sending, upload a screenshot or photo of your receipt below.</div>
+    </div>
+
+    <!-- Receipt upload -->
+    <div class="card" style="padding:16px;margin-bottom:14px">
+      <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px">Upload payment receipt</div>
+      <label class="upload-zone" id="upload-zone">
+        <input type="file" id="receipt-file" accept="image/*" onchange="handleReceiptFile(this)">
+        <div class="upload-icon">📄</div>
+        <div style="font-weight:600;font-size:14px;margin-bottom:4px">Tap to upload receipt</div>
+        <div style="font-size:12px;color:var(--muted)">Photo or screenshot of your GCash transfer</div>
+        <img id="receipt-thumb" class="upload-thumb" style="display:none">
+      </label>
+
+      <div class="form-group" style="margin-top:14px;margin-bottom:0">
+        <label class="form-label">GCash reference number <span style="font-weight:400;color:var(--muted)">(optional but recommended)</span></label>
+        <input class="form-input" id="inp-gcash-ref" type="text" placeholder="e.g. 123456789012">
+      </div>
+    </div>
+
+    <div id="step3-error" class="alert alert-error" style="display:none"></div>
+    <button class="btn btn-primary btn-full" id="submit-btn" onclick="submitBooking()">
+      Submit booking →
+    </button>
+    <p style="font-size:11px;color:var(--muted);text-align:center;margin-top:10px">
+      Your slot will be confirmed once we verify your payment.
+    </p>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SCREEN: CONFIRM -->
+<div id="screen-confirm" class="screen">
+  <div class="container" style="padding:32px 16px 60px">
+    <div class="card" style="padding:24px 20px;text-align:center">
+      <div class="confirm-icon">✅</div>
+      <h2 style="font-size:20px;font-weight:800;color:var(--forest);margin-bottom:8px">Receipt submitted!</h2>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:20px">
+        We'll verify your GCash payment and confirm your booking shortly.
+      </p>
+
+      <div class="ref-badge">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px">Your reference number</div>
+        <div class="ref-num" id="confirm-ref"></div>
+        <div class="ref-hint">Screenshot this. Show it at the venue.</div>
+      </div>
+
+      <div id="confirm-summary" style="text-align:left;margin-bottom:20px"></div>
+
+      <ul class="next-steps" style="text-align:left;margin-bottom:20px">
+        <li>We verify your GCash payment — usually within a few minutes.</li>
+        <li>Your slot gets confirmed. You'll see it as <span class="pill pill-confirmed">Confirmed</span> in My Bookings.</li>
+        <li>Show your reference number at the venue when you arrive.</li>
+      </ul>
+
+      <button class="btn btn-primary btn-full" onclick="showScreen('calendar')">Back to calendar</button>
+      <button class="btn btn-ghost btn-full" style="margin-top:8px" onclick="showScreen('mybookings')">View my bookings</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SCREEN: MY BOOKINGS -->
+<div id="screen-mybookings" class="screen">
+  <div class="container" style="padding:24px 16px 60px">
+    <h2 style="font-size:18px;font-weight:800;color:var(--forest);margin-bottom:4px">My Bookings</h2>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:20px">Look up your bookings by phone number or reference code.</p>
+
+    <div class="card" style="padding:16px;margin-bottom:16px">
+      <div class="form-group">
+        <label class="form-label">Phone number</label>
+        <input class="form-input" id="lookup-phone" type="tel" placeholder="09XX XXX XXXX">
+      </div>
+      <div style="text-align:center;font-size:12px;color:var(--muted);margin:-4px 0 10px">— or —</div>
+      <div class="form-group" style="margin-bottom:12px">
+        <label class="form-label">Reference number</label>
+        <input class="form-input" id="lookup-ref" type="text" placeholder="PKL-XXXX" style="text-transform:uppercase">
+      </div>
+      <button class="btn btn-primary btn-full" onclick="lookupBookings()">Find my bookings</button>
+    </div>
+
+    <div id="lookup-error" class="alert alert-error" style="display:none"></div>
+    <div id="lookup-results"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!-- SCREEN: ADMIN -->
+<div id="screen-admin" class="screen">
+  <!-- Login gate -->
+  <div id="admin-login" class="container" style="padding:60px 16px">
+    <div class="card" style="padding:24px;max-width:360px;margin:0 auto">
+      <div style="font-weight:800;font-size:18px;color:var(--forest);margin-bottom:16px">Admin Login</div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" id="admin-pass-inp" type="password" placeholder="Enter admin password" onkeydown="if(event.key==='Enter')adminLogin()">
+      </div>
+      <div id="admin-login-error" class="alert alert-error" style="display:none">Incorrect password.</div>
+      <button class="btn btn-primary btn-full" onclick="adminLogin()">Log in</button>
+    </div>
+  </div>
+
+  <!-- Admin panel -->
+  <div id="admin-panel" style="display:none">
+    <div style="background:var(--forest);padding:10px 16px;display:flex;justify-content:space-between;align-items:center">
+      <span style="color:#fff;font-weight:700;font-size:14px">Admin Panel</span>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost btn-sm" style="color:rgba(255,255,255,.7);border-color:rgba(255,255,255,.2)" onclick="refreshAdmin()">⟳ Refresh</button>
+        <button class="btn btn-ghost btn-sm" style="color:rgba(255,255,255,.7);border-color:rgba(255,255,255,.2)" onclick="adminLogout()">Log out</button>
+      </div>
+    </div>
+
+    <div class="container" style="padding-top:16px;padding-bottom:60px">
+      <div id="admin-msg" style="display:none" class="alert alert-success"></div>
+
+      <div class="tabs">
+        <button class="tab active" onclick="adminTab('requests')" id="tab-requests">Requests <span id="pending-badge"></span></button>
+        <button class="tab" onclick="adminTab('schedule')" id="tab-schedule">Schedule</button>
+        <button class="tab" onclick="adminTab('all')" id="tab-all">All bookings</button>
+        <button class="tab" onclick="adminTab('block')" id="tab-block">Block off</button>
+      </div>
+
+      <!-- Requests -->
+      <div id="admin-requests">
+        <div class="card" style="overflow:hidden">
+          <div id="requests-list"><div style="padding:24px;text-align:center;color:var(--muted);font-size:13px">Loading…</div></div>
+        </div>
+      </div>
+
+      <!-- Schedule (today's view) -->
+      <div id="admin-schedule" style="display:none">
+        <div style="display:flex;gap:8px;margin-bottom:12px;align-items:center">
+          <input type="date" id="sched-date" class="form-input" style="width:auto" onchange="renderSchedule()">
+          <span style="font-size:12px;color:var(--muted)">Showing all courts for selected date</span>
+        </div>
+        <div class="card" style="overflow:hidden">
+          <div id="schedule-list"></div>
+        </div>
+      </div>
+
+      <!-- All bookings -->
+      <div id="admin-all" style="display:none">
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+          <input type="date" id="filter-from" class="form-input" style="width:auto">
+          <input type="date" id="filter-to" class="form-input" style="width:auto">
+          <select id="filter-status" class="form-input" style="width:auto" onchange="renderAll()">
+            <option value="">All statuses</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="pending">Pending</option>
+            <option value="cancelled">Cancelled</option>
+            <option value="expired">Expired</option>
+          </select>
+        </div>
+        <div class="card" style="overflow:hidden">
+          <div id="all-list"></div>
+        </div>
+      </div>
+
+      <!-- Block off -->
+      <div id="admin-block" style="display:none">
+        <div class="card" style="padding:16px;margin-bottom:14px">
+          <div style="font-weight:700;font-size:14px;color:var(--forest);margin-bottom:12px">Block a time slot</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">
+            <div class="form-group" style="margin:0">
+              <label class="form-label">Date</label>
+              <input type="date" id="bl-date" class="form-input">
+            </div>
+            <div class="form-group" style="margin:0">
+              <label class="form-label">Court</label>
+              <select id="bl-court" class="form-input">
+                <option>Court 1</option><option>Court 2</option><option>Court 3</option><option>Court 4</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin:0">
+              <label class="form-label">Start</label>
+              <select id="bl-start" class="form-input"></select>
+            </div>
+            <div class="form-group" style="margin:0">
+              <label class="form-label">End</label>
+              <select id="bl-end" class="form-input"></select>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:12px">
+            <label class="form-label">Reason (optional)</label>
+            <input class="form-input" id="bl-reason" type="text" placeholder="e.g. Maintenance">
+          </div>
+          <div id="block-error" class="alert alert-error" style="display:none"></div>
+          <button class="btn btn-primary btn-full" onclick="addBlock()">Block this slot</button>
+        </div>
+
+        <div class="card" style="overflow:hidden">
+          <div style="padding:12px 16px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border)">Current block-offs</div>
+          <div id="block-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Receipt preview modal -->
+<div id="receipt-preview-modal">
+  <button class="close-modal" onclick="closeReceiptModal()">✕</button>
+  <img id="modal-receipt-img" src="" alt="Receipt">
+</div>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<script>
+// ═══════════════════════════════════════════════════════════════
+// CONFIG — replace with your Supabase values
+// ═══════════════════════════════════════════════════════════════
+const SUPABASE_URL  = "https://nxfplzwwnjjyantkfhsu.supabase.co";
+const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im54ZnBsend3bmpqeWFudGtmaHN1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI2NDk4MzgsImV4cCI6MjA5ODIyNTgzOH0.E8m-G39xQY7cWdOJGG9MWyR94WIyOL0aqXvMiFGYn7g";
+const ADMIN_PASS    = "admin123"; // CHANGE THIS before going live
+const GCASH_NUMBER  = "0917 XXX XXXX"; // UPDATE with your real number
+const GCASH_NAME    = "Pickl@tPilit";
+
+// ═══════════════════════════════════════════════════════════════
+// CONSTANTS
+// ═══════════════════════════════════════════════════════════════
+const COURTS     = ["Court 1","Court 2","Court 3","Court 4"];
+const OPEN_HOUR  = 8;
+const CLOSE_HOUR = 24;
+const LOCK_MINS  = 5;
+const HOLD_MINS  = 60;
+const POLL_MS    = 10000; // 10s refresh
+
+// ═══════════════════════════════════════════════════════════════
+// SUPABASE CLIENT
+// ═══════════════════════════════════════════════════════════════
+const H = {
+  "Content-Type":"application/json",
+  "apikey":SUPABASE_ANON,
+  "Authorization":"Bearer "+SUPABASE_ANON,
+  "Prefer":"return=representation"
+};
+
+async function sbFetch(path, opts={}) {
+  const r = await fetch(SUPABASE_URL+"/rest/v1"+path, {headers:{...H,...(opts.headers||{})}, ...opts});
+  const txt = await r.text();
+  if (!r.ok) throw new Error(txt || r.status);
+  return txt ? JSON.parse(txt) : [];
+}
+
+async function uploadReceipt(file, ref) {
+  const ext  = file.name.split('.').pop();
+  const path = `${ref}-${Date.now()}.${ext}`;
+  const r    = await fetch(`${SUPABASE_URL}/storage/v1/object/receipts/${path}`, {
+    method:"POST",
+    headers:{"apikey":SUPABASE_ANON,"Authorization":"Bearer "+SUPABASE_ANON,"Content-Type":file.type},
+    body: file
+  });
+  if (!r.ok) throw new Error("Receipt upload failed");
+  return `${SUPABASE_URL}/storage/v1/object/public/receipts/${path}`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════
+let bookings    = [];  // booking_requests from DB
+let blocked     = [];  // blocked_slots from DB
+let selection   = new Set(); // "date|court|hour" keys
+let selDate     = "";
+let currentScreen = "";
+let pollTimer   = null;
+let holdTimer   = null;
+let holdExpiry  = null;
+let adminAuthed = false;
+
+// Booking flow state
+let flow = {
+  firstname:"", lastname:"", phone:"",
+  lockedIds:[], reference:"", totalFee:0, lineItems:[]
+};
+
+// ═══════════════════════════════════════════════════════════════
+// PRICING
+// ═══════════════════════════════════════════════════════════════
+function getRate(dateStr, hour) {
+  const dow = new Date(dateStr+"T00:00:00").getDay();
+  if (dow===0||dow===6) return 600;
+  return hour < 17 ? 500 : 600;
+}
+function calcFee(dateStr, s, e) {
+  let t=0; for(let h=s;h<e;h++) t+=getRate(dateStr,h); return t;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════════
+function fmt12(h) {
+  if(h===0||h===24) return "12 AM";
+  if(h===12) return "12 PM";
+  return h<12?`${h} AM`:`${h-12} PM`;
+}
+function fmtDate(s) {
+  return new Date(s+"T00:00:00").toLocaleDateString("en-PH",{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+}
+function fmtDateShort(s) {
+  return new Date(s+"T00:00:00").toLocaleDateString("en-PH",{weekday:"short",month:"short",day:"numeric"});
+}
+function today() { return new Date().toISOString().slice(0,10); }
+function addDays(s,n) {
+  const d=new Date(s+"T00:00:00"); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10);
+}
+function genRef() { return "PKL-"+Math.random().toString(36).slice(2,6).toUpperCase(); }
+function esc(s) { const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+// ═══════════════════════════════════════════════════════════════
+// SLOT STATUS
+// ═══════════════════════════════════════════════════════════════
+function slotStatus(date, hour, court) {
+  // blocked
+  if (blocked.some(b=>b.court===court&&b.date===date&&hour>=b.start_hour&&hour<b.end_hour))
+    return "blocked";
+  // find active bookings for this slot
+  const active = bookings.filter(b =>
+    b.court===court && b.date===date &&
+    hour>=b.start_hour && hour<b.end_hour &&
+    ["locked","pending","confirmed"].includes(b.status)
+  );
+  if (!active.length) return "open";
+  if (active.some(b=>b.status==="confirmed")) return "confirmed";
+  if (active.some(b=>b.status==="pending"))   return "pending";
+  return "locked"; // only locked
+}
+
+// Build line items from selection set
+function buildLineItems() {
+  const groups = {};
+  for (const key of selection) {
+    const [date,court,h] = key.split("|");
+    const gk = date+"||"+court;
+    if (!groups[gk]) groups[gk]={date,court,hours:[]};
+    groups[gk].hours.push(parseInt(h));
+  }
+  const items = [];
+  for (const {date,court,hours} of Object.values(groups)) {
+    hours.sort((a,b)=>a-b);
+    let rs=hours[0],re=hours[0];
+    for(let i=1;i<hours.length;i++){
+      if(hours[i]===re+1){re=hours[i];}
+      else{items.push({date,court,startHour:rs,endHour:re+1,fee:calcFee(date,rs,re+1)});rs=hours[i];re=hours[i];}
+    }
+    items.push({date,court,startHour:rs,endHour:re+1,fee:calcFee(date,rs,re+1)});
+  }
+  items.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.court<b.court?-1:a.startHour-b.startHour);
+  return items;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DATA LOAD
+// ═══════════════════════════════════════════════════════════════
+async function loadData() {
+  try {
+    await sbFetch("/rpc/expire_stale_bookings",{method:"POST",body:"{}"}); // expire stale rows
+    const [b,bl] = await Promise.all([
+      sbFetch("/booking_requests?select=*&order=date.asc,court.asc,start_hour.asc"),
+      sbFetch("/blocked_slots?select=*&order=date.asc")
+    ]);
+    bookings = b; blocked = bl;
+  } catch(e) {
+    console.error("Load error:",e);
+  }
+}
+
+async function init() {
+  await loadData();
+  buildDateStrip();
+  renderGrid();
+  document.getElementById("loader").style.display="none";
+  showScreen("calendar");
+  // set default dates for admin
+  document.getElementById("sched-date").value = today();
+  document.getElementById("filter-from").value = today();
+  document.getElementById("filter-to").value   = addDays(today(),30);
+  document.getElementById("bl-date").value     = today();
+  buildBlockTimeSelects();
+  startPoll();
+}
+
+function startPoll() {
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(async ()=>{
+    await loadData();
+    renderGrid();
+    if(currentScreen==="admin"&&adminAuthed) renderAdminCurrent();
+  }, POLL_MS);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SCREEN ROUTING
+// ═══════════════════════════════════════════════════════════════
+function showScreen(name) {
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  const el = document.getElementById("screen-"+name);
+  if (el) el.classList.add("active");
+  currentScreen = name;
+  // show/hide cart
+  document.getElementById("cart").style.display =
+    (name==="calendar"||name==="step2") && selection.size>0 ? "block" : "none";
+  // scroll to top
+  window.scrollTo(0,0);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DATE STRIP
+// ═══════════════════════════════════════════════════════════════
+function buildDateStrip() {
+  const days = Array.from({length:14},(_,i)=>addDays(today(),i));
+  if (!selDate) selDate = days[0];
+  ["date-strip","date-strip-2"].forEach(id=>{
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = days.map(d=>{
+      const dd = new Date(d+"T00:00:00");
+      return `<button class="date-pill${d===selDate?" active":""}" onclick="selectDate('${d}',this,'${id}')" data-date="${d}">
+        <div>${dd.toLocaleDateString("en-PH",{weekday:"short"})}</div>
+        <div class="dow">${dd.toLocaleDateString("en-PH",{month:"short",day:"numeric"})}</div>
+      </button>`;
+    }).join("");
+  });
+}
+
+function selectDate(date, btn, stripId) {
+  selDate = date;
+  document.querySelectorAll(`#${stripId} .date-pill`).forEach(p=>p.classList.remove("active"));
+  btn.classList.add("active");
+  renderGrid(); renderGrid2();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// GRID
+// ═══════════════════════════════════════════════════════════════
+function renderGridInto(containerId, interactive) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  const hours = Array.from({length:CLOSE_HOUR-OPEN_HOUR},(_,i)=>OPEN_HOUR+i);
+  container.innerHTML = hours.map(h=>`
+    <div class="grid-row">
+      <div class="grid-time">${fmt12(h)}</div>
+      ${COURTS.map(c=>{
+        const key=`${selDate}|${c}|${h}`;
+        const st = slotStatus(selDate,h,c);
+        const sel = selection.has(key);
+        const cls = sel?"selected":st;
+        const label = sel?"✓":st==="confirmed"?"✗":st==="pending"?"⏳":st==="locked"?"🔒":st==="blocked"?"—":"";
+        const click = interactive&&st==="open"?`onclick="toggleSlot('${selDate}','${c}',${h})"`:
+                      interactive&&sel?`onclick="toggleSlot('${selDate}','${c}',${h})"` : "";
+        return `<div class="slot ${cls}" ${click} title="${c} · ${fmt12(h)}–${fmt12(h+1)}">${label}</div>`;
+      }).join("")}
+    </div>
+  `).join("");
+}
+
+function renderGrid()  { renderGridInto("grid-rows",  true);  updateCart(); }
+function renderGrid2() { renderGridInto("grid-rows-2",true);  updateCart(); updateStep2Summary(); }
+
+function toggleSlot(date, court, hour) {
+  const key=`${date}|${court}|${hour}`;
+  const st = slotStatus(date,hour,court);
+  // can only toggle open or already-selected
+  if (st!=="open"&&!selection.has(key)) return;
+  if (selection.has(key)) selection.delete(key); else selection.add(key);
+  renderGrid(); renderGrid2();
+}
+
+function clearSelection() {
+  selection.clear(); renderGrid(); renderGrid2();
+  document.getElementById("cart").style.display="none";
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CART
+// ═══════════════════════════════════════════════════════════════
+function updateCart() {
+  const items = buildLineItems();
+  const total = items.reduce((s,i)=>s+i.fee,0);
+  document.getElementById("cart-meta").textContent=`${selection.size} slot${selection.size!==1?"s":""} selected`;
+  document.getElementById("cart-total").textContent=`₱${total.toLocaleString()}`;
+  const show = selection.size>0&&(currentScreen==="calendar"||currentScreen==="step2");
+  document.getElementById("cart").style.display = show?"block":"none";
+}
+
+// ═══════════════════════════════════════════════════════════════
+// BOOKING FLOW
+// ═══════════════════════════════════════════════════════════════
+function startBooking() {
+  if (!selection.size) return;
+  showScreen("step1");
+}
+
+function goStep2() {
+  const fn = document.getElementById("inp-firstname").value.trim();
+  const ln = document.getElementById("inp-lastname").value.trim();
+  const ph = document.getElementById("inp-phone").value.trim();
+  const err = document.getElementById("step1-error");
+  err.style.display="none";
+  if (!fn) { showErr(err,"Please enter your first name."); return; }
+  if (!ln) { showErr(err,"Please enter your last name."); return; }
+  if (!ph||!/^(09|\+639)\d{9}$/.test(ph.replace(/\s/g,""))) {
+    showErr(err,"Please enter a valid Philippine mobile number (09XX or +639XX)."); return;
+  }
+  flow.firstname=fn; flow.lastname=ln; flow.phone=ph.replace(/\s/g,"");
+  buildDateStrip();
+  renderGrid2();
+  updateStep2Summary();
+  showScreen("step2");
+}
+
+function updateStep2Summary() {
+  const items = buildLineItems();
+  const total = items.reduce((s,i)=>s+i.fee,0);
+  const el = document.getElementById("step2-summary");
+  const te = document.getElementById("step2-total");
+  if (!items.length) {
+    el.innerHTML=`<div style="color:var(--muted);font-size:13px">No slots selected yet.</div>`;
+    te.style.display="none"; return;
+  }
+  el.innerHTML = items.map(i=>`
+    <div class="summary-row">
+      <div>
+        <div style="font-weight:600">${esc(i.court)}</div>
+        <div class="summary-label">${fmtDate(i.date)} · ${fmt12(i.startHour)}–${fmt12(i.endHour)}</div>
+      </div>
+      <div style="font-weight:700">₱${i.fee.toLocaleString()}</div>
+    </div>
+  `).join("");
+  te.textContent=`Total: ₱${total.toLocaleString()}`;
+  te.style.display="block";
+}
+
+async function holdSlots() {
+  const items = buildLineItems();
+  if (!items.length) {
+    showErr(document.getElementById("step2-error"),"Please select at least one slot."); return;
+  }
+
+  // Re-check conflicts live before locking
+  await loadData();
+  for (const item of items) {
+    for (let h=item.startHour;h<item.endHour;h++) {
+      const st=slotStatus(item.date,h,item.court);
+      if (st!=="open") {
+        showErr(document.getElementById("step2-error"),
+          `${item.court} on ${fmtDateShort(item.date)} at ${fmt12(h)} is no longer available. Please reselect.`);
+        renderGrid2(); return;
+      }
+    }
+  }
+
+  const btn = document.getElementById("hold-btn");
+  btn.disabled=true; btn.innerHTML=`<span class="spinner"></span> Holding…`;
+
+  const ref = genRef();
+  const lockExpiry = new Date(Date.now()+LOCK_MINS*60*1000).toISOString();
+  const lockedIds = [];
+
+  try {
+    for (const item of items) {
+      const rows = await sbFetch("/booking_requests",{
+        method:"POST",
+        body: JSON.stringify({
+          reference: ref,
+          name: `${flow.firstname} ${flow.lastname}`,
+          phone: flow.phone,
+          date: item.date, court: item.court,
+          start_hour: item.startHour, end_hour: item.endHour,
+          fee: item.fee, status:"locked",
+          lock_expires_at: lockExpiry,
+          hold_expires_at: new Date(Date.now()+HOLD_MINS*60*1000).toISOString()
+        })
+      });
+      lockedIds.push(rows[0].id);
+    }
+
+    flow.lockedIds  = lockedIds;
+    flow.reference  = ref;
+    flow.lineItems  = items;
+    flow.totalFee   = items.reduce((s,i)=>s+i.fee,0);
+
+    // Build step 3
+    buildStep3(items, flow.totalFee);
+    startHoldTimer(LOCK_MINS*60);
+    await loadData();
+    showScreen("step3");
+
+  } catch(e) {
+    showErr(document.getElementById("step2-error"),"Couldn't hold slots: "+e.message);
+    btn.disabled=false; btn.innerHTML="Hold these slots & pay →";
+  }
+}
+
+function buildStep3(items, total) {
+  document.getElementById("step3-summary").innerHTML = items.map(i=>`
+    <div class="summary-row">
+      <div>
+        <div style="font-weight:600">${esc(i.court)}</div>
+        <div class="summary-label">${fmtDate(i.date)} · ${fmt12(i.startHour)}–${fmt12(i.endHour)}</div>
+      </div>
+      <div style="font-weight:700">₱${i.fee.toLocaleString()}</div>
+    </div>
+  `).join("");
+  document.getElementById("step3-total").textContent="Total: ₱"+total.toLocaleString();
+  document.getElementById("pay-amount").textContent="₱"+total.toLocaleString();
+  document.getElementById("gcash-number-display") && (document.getElementById("gcash-number-display").textContent=GCASH_NUMBER);
+}
+
+// ── Hold timer ──
+function startHoldTimer(secs) {
+  if (holdTimer) clearInterval(holdTimer);
+  let remaining = secs;
+  holdExpiry    = Date.now()+secs*1000;
+  updateTimerDisplay(remaining);
+  holdTimer = setInterval(()=>{
+    remaining--;
+    updateTimerDisplay(remaining);
+    if (remaining<=0) { clearInterval(holdTimer); expireHold(); }
+  },1000);
+}
+function updateTimerDisplay(s) {
+  const el=document.getElementById("hold-timer"); if(!el) return;
+  const m=Math.floor(s/60),sec=s%60;
+  el.textContent=`${String(m).padStart(2,"0")}:${String(sec).padStart(2,"0")}`;
+  el.className="timer"+(s<60?" urgent":"");
+}
+async function expireHold() {
+  // Mark locked rows as expired
+  for (const id of flow.lockedIds) {
+    try { await sbFetch(`/booking_requests?id=eq.${id}`,{method:"PATCH",body:JSON.stringify({status:"expired"})}); } catch(_){}
+  }
+  await loadData();
+  showScreen("calendar");
+  renderGrid();
+  alert("Your hold expired. Please select your slots again.");
+}
+
+// ── Receipt upload ──
+let receiptFile = null;
+function handleReceiptFile(input) {
+  const file = input.files[0]; if (!file) return;
+  receiptFile = file;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const thumb = document.getElementById("receipt-thumb");
+    thumb.src=e.target.result; thumb.style.display="block";
+  };
+  reader.readAsDataURL(file);
+}
+
+async function submitBooking() {
+  const gcashRef = document.getElementById("inp-gcash-ref").value.trim();
+  const errEl    = document.getElementById("step3-error");
+  errEl.style.display="none";
+  if (!receiptFile) { showErr(errEl,"Please upload your payment receipt."); return; }
+
+  const btn = document.getElementById("submit-btn");
+  btn.disabled=true; btn.innerHTML=`<span class="spinner"></span> Submitting…`;
+
+  try {
+    // Upload receipt image
+    const receiptUrl = await uploadReceipt(receiptFile, flow.reference);
+    const holdExp = new Date(Date.now()+HOLD_MINS*60*1000).toISOString();
+
+    // Update all locked rows to pending
+    for (const id of flow.lockedIds) {
+      await sbFetch(`/booking_requests?id=eq.${id}`,{
+        method:"PATCH",
+        body: JSON.stringify({
+          status:"pending", gcash_ref:gcashRef,
+          receipt_url:receiptUrl, hold_expires_at:holdExp
+        })
+      });
+    }
+
+    clearInterval(holdTimer);
+    await loadData();
+
+    // Build confirm screen
+    document.getElementById("confirm-ref").textContent=flow.reference;
+    document.getElementById("confirm-summary").innerHTML=flow.lineItems.map(i=>`
+      <div class="summary-row">
+        <div>
+          <div style="font-weight:600">${esc(i.court)}</div>
+          <div class="summary-label">${fmtDate(i.date)} · ${fmt12(i.startHour)}–${fmt12(i.endHour)}</div>
+        </div>
+        <div style="font-weight:700">₱${i.fee.toLocaleString()}</div>
+      </div>
+    `).join("")+`<div style="font-weight:800;font-size:16px;color:var(--forest);margin-top:10px">Total: ₱${flow.totalFee.toLocaleString()}</div>`;
+
+    clearSelection();
+    showScreen("confirm");
+
+  } catch(e) {
+    showErr(errEl,"Submission failed: "+e.message);
+    btn.disabled=false; btn.innerHTML="Submit booking →";
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MY BOOKINGS
+// ═══════════════════════════════════════════════════════════════
+async function lookupBookings() {
+  const phone = document.getElementById("lookup-phone").value.trim().replace(/\s/g,"");
+  const ref   = document.getElementById("lookup-ref").value.trim().toUpperCase();
+  const errEl = document.getElementById("lookup-error");
+  const res   = document.getElementById("lookup-results");
+  errEl.style.display="none"; res.innerHTML="";
+
+  if (!phone&&!ref) { showErr(errEl,"Enter your phone number or reference code."); return; }
+
+  let path;
+  if (ref)   path=`/booking_requests?reference=eq.${encodeURIComponent(ref)}&select=*&order=date.asc`;
+  else        path=`/booking_requests?phone=eq.${encodeURIComponent(phone)}&select=*&order=date.desc&limit=20`;
+
+  try {
+    const rows = await sbFetch(path);
+    if (!rows.length) { showErr(errEl,"No bookings found."); return; }
+    res.innerHTML=`<div class="card" style="overflow:hidden">`+rows.map(r=>`
+      <div class="bk-card">
+        <div class="bk-header">
+          <div>
+            <div class="bk-ref">${esc(r.reference)}</div>
+            <div class="bk-meta">
+              ${esc(r.court)} · ${fmtDate(r.date)}<br>
+              ${fmt12(r.start_hour)}–${fmt12(r.end_hour)} · ₱${r.fee.toLocaleString()}
+            </div>
+          </div>
+          <div>${statusPill(r.status)}</div>
+        </div>
+        ${r.receipt_url?`<div style="margin-top:8px"><a href="${esc(r.receipt_url)}" target="_blank" style="font-size:12px;color:var(--forest)">📄 View receipt</a></div>`:""}
+        ${r.admin_note?`<div style="font-size:12px;color:var(--red);margin-top:6px">Admin note: ${esc(r.admin_note)}</div>`:""}
+      </div>
+    `).join("")+`</div>`;
+  } catch(e) { showErr(errEl,"Error: "+e.message); }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ADMIN
+// ═══════════════════════════════════════════════════════════════
+function adminLogin() {
+  const p = document.getElementById("admin-pass-inp").value;
+  const err = document.getElementById("admin-login-error");
+  if (p===ADMIN_PASS) {
+    adminAuthed=true;
+    document.getElementById("admin-login").style.display="none";
+    document.getElementById("admin-panel").style.display="block";
+    renderAdminCurrent();
+  } else { err.style.display="block"; }
+}
+function adminLogout() {
+  adminAuthed=false;
+  document.getElementById("admin-login").style.display="block";
+  document.getElementById("admin-panel").style.display="none";
+  document.getElementById("admin-pass-inp").value="";
+}
+
+let currentAdminTab="requests";
+function adminTab(name) {
+  currentAdminTab=name;
+  ["requests","schedule","all","block"].forEach(t=>{
+    document.getElementById(`admin-${t}`).style.display=t===name?"block":"none";
+    document.getElementById(`tab-${t}`).classList.toggle("active",t===name);
+  });
+  renderAdminCurrent();
+}
+function renderAdminCurrent() {
+  if(currentAdminTab==="requests") renderRequests();
+  else if(currentAdminTab==="schedule") renderSchedule();
+  else if(currentAdminTab==="all") renderAll();
+  else if(currentAdminTab==="block") renderBlocks();
+}
+
+function renderRequests() {
+  const pending = bookings.filter(b=>b.status==="pending").sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+  const badge   = document.getElementById("pending-badge");
+  badge.textContent = pending.length?`(${pending.length})`:"";
+  const el = document.getElementById("requests-list");
+  if (!pending.length) { el.innerHTML=`<div style="padding:24px;text-align:center;color:var(--muted);font-size:13px">No pending requests.</div>`; return; }
+  el.innerHTML = pending.map(r=>`
+    <div class="bk-card">
+      <div class="bk-header">
+        <div>
+          <div class="bk-ref">${esc(r.reference)} <span class="pill pill-pending">Pending</span></div>
+          <div class="bk-meta">
+            <strong>${esc(r.name)}</strong> · ${esc(r.phone)}<br>
+            ${esc(r.court)} · ${fmtDate(r.date)} · ${fmt12(r.start_hour)}–${fmt12(r.end_hour)}<br>
+            ₱${r.fee.toLocaleString()} · GCash ref: <strong>${esc(r.gcash_ref)||"—"}</strong>
+          </div>
+          ${r.receipt_url?`<div style="margin-top:6px"><a href="javascript:void(0)" onclick="openReceiptModal('${esc(r.receipt_url)}')" style="font-size:12px;color:var(--forest)">📄 View receipt</a></div>`:""}
+        </div>
+        <div style="font-weight:800;font-size:15px;color:var(--forest)">₱${r.fee.toLocaleString()}</div>
+      </div>
+      <div class="form-group" style="margin-top:10px;margin-bottom:8px">
+        <input class="form-input" id="note-${r.id}" type="text" placeholder="Admin note (optional)" value="${esc(r.admin_note||"")}">
+      </div>
+      <div class="bk-actions">
+        <button class="btn btn-primary btn-sm" onclick="updateStatus(${r.id},'confirmed')">✓ Confirm</button>
+        <button class="btn btn-danger btn-sm" onclick="updateStatus(${r.id},'cancelled')">✗ Cancel</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderSchedule() {
+  const date = document.getElementById("sched-date").value || today();
+  const dayBookings = bookings
+    .filter(b=>b.date===date&&["confirmed","pending","locked"].includes(b.status))
+    .sort((a,b)=>a.start_hour-b.start_hour||a.court.localeCompare(b.court));
+  const el = document.getElementById("schedule-list");
+  if (!dayBookings.length) {
+    el.innerHTML=`<div style="padding:24px;text-align:center;color:var(--muted);font-size:13px">No bookings for this date.</div>`; return;
+  }
+  el.innerHTML=`<table class="tbl">
+    <thead><tr><th>Court</th><th>Time</th><th>Customer</th><th>Phone</th><th>Fee</th><th>Status</th></tr></thead>
+    <tbody>${dayBookings.map(r=>`
+      <tr>
+        <td>${esc(r.court)}</td>
+        <td style="white-space:nowrap">${fmt12(r.start_hour)}–${fmt12(r.end_hour)}</td>
+        <td>${esc(r.name)}</td>
+        <td>${esc(r.phone)}</td>
+        <td>₱${r.fee.toLocaleString()}</td>
+        <td>${statusPill(r.status)}</td>
+      </tr>
+    `).join("")}</tbody>
+  </table>`;
+}
+
+function renderAll() {
+  const from = document.getElementById("filter-from").value;
+  const to   = document.getElementById("filter-to").value;
+  const st   = document.getElementById("filter-status").value;
+  let rows   = [...bookings];
+  if (from) rows=rows.filter(b=>b.date>=from);
+  if (to)   rows=rows.filter(b=>b.date<=to);
+  if (st)   rows=rows.filter(b=>b.status===st);
+  rows.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  const el=document.getElementById("all-list");
+  if (!rows.length) { el.innerHTML=`<div style="padding:24px;text-align:center;color:var(--muted);font-size:13px">No bookings found.</div>`; return; }
+  el.innerHTML=`<table class="tbl">
+    <thead><tr><th>Ref</th><th>Customer</th><th>Court</th><th>Date</th><th>Time</th><th>Fee</th><th>Status</th><th></th></tr></thead>
+    <tbody>${rows.map(r=>`
+      <tr>
+        <td style="font-weight:700;font-size:12px">${esc(r.reference)}</td>
+        <td>${esc(r.name)}<br><span style="font-size:11px;color:var(--muted)">${esc(r.phone)}</span></td>
+        <td>${esc(r.court)}</td>
+        <td style="white-space:nowrap">${fmtDateShort(r.date)}</td>
+        <td style="white-space:nowrap">${fmt12(r.start_hour)}–${fmt12(r.end_hour)}</td>
+        <td>₱${r.fee.toLocaleString()}</td>
+        <td>${statusPill(r.status)}</td>
+        <td>
+          ${r.status==="pending"?`<button class="btn btn-primary btn-sm" onclick="updateStatus(${r.id},'confirmed')">Confirm</button>`:""}
+          ${["pending","confirmed"].includes(r.status)?`<button class="btn btn-danger btn-sm" style="margin-left:4px" onclick="updateStatus(${r.id},'cancelled')">Cancel</button>`:""}
+        </td>
+      </tr>
+    `).join("")}</tbody>
+  </table>`;
+}
+
+async function updateStatus(id, status) {
+  const noteEl = document.getElementById("note-"+id);
+  const note   = noteEl?noteEl.value.trim():"";
+  try {
+    await sbFetch(`/booking_requests?id=eq.${id}`,{
+      method:"PATCH",
+      body:JSON.stringify({status, admin_note:note})
+    });
+    await loadData();
+    renderAdminCurrent();
+    showAdminMsg(status==="confirmed"?"✅ Booking confirmed.":"❌ Booking cancelled.");
+  } catch(e) { showAdminMsg("Error: "+e.message); }
+}
+
+function showAdminMsg(msg) {
+  const el=document.getElementById("admin-msg");
+  el.textContent=msg; el.style.display="block";
+  setTimeout(()=>el.style.display="none",3000);
+}
+
+// ── Block off ──
+function buildBlockTimeSelects() {
+  const hours=Array.from({length:CLOSE_HOUR-OPEN_HOUR},(_,i)=>OPEN_HOUR+i);
+  const s=document.getElementById("bl-start");
+  const e=document.getElementById("bl-end");
+  s.innerHTML=hours.map(h=>`<option value="${h}">${fmt12(h)}</option>`).join("");
+  e.innerHTML=hours.map(h=>`<option value="${h+1}">${fmt12(h+1)}</option>`).join("");
+  s.value=8; e.value=10;
+}
+
+function renderBlocks() {
+  const el=document.getElementById("block-list");
+  const upcoming=blocked.filter(b=>b.date>=today()).sort((a,b)=>a.date<b.date?-1:1);
+  if (!upcoming.length) { el.innerHTML=`<div style="padding:20px;text-align:center;color:var(--muted);font-size:13px">No upcoming block-offs.</div>`; return; }
+  el.innerHTML=upcoming.map(b=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid var(--border);font-size:13px">
+      <div>
+        <strong>${esc(b.court)}</strong> · ${fmtDateShort(b.date)}<br>
+        <span style="color:var(--muted)">${fmt12(b.start_hour)}–${fmt12(b.end_hour)}${b.reason?" · "+esc(b.reason):""}</span>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="removeBlock(${b.id})">Remove</button>
+    </div>
+  `).join("");
+}
+
+async function addBlock() {
+  const date  = document.getElementById("bl-date").value;
+  const court = document.getElementById("bl-court").value;
+  const start = parseInt(document.getElementById("bl-start").value);
+  const end   = parseInt(document.getElementById("bl-end").value);
+  const reason= document.getElementById("bl-reason").value.trim();
+  const errEl = document.getElementById("block-error");
+  errEl.style.display="none";
+  if (!date) { showErr(errEl,"Select a date."); return; }
+  if (start>=end) { showErr(errEl,"End time must be after start time."); return; }
+  try {
+    await sbFetch("/blocked_slots",{method:"POST",body:JSON.stringify({date,court,start_hour:start,end_hour:end,reason})});
+    await loadData(); renderBlocks(); renderGrid();
+    showAdminMsg("Slot blocked.");
+  } catch(e) { showErr(errEl,"Error: "+e.message); }
+}
+
+async function removeBlock(id) {
+  try {
+    await sbFetch(`/blocked_slots?id=eq.${id}`,{method:"DELETE"});
+    await loadData(); renderBlocks(); renderGrid();
+  } catch(e) { alert("Error: "+e.message); }
+}
+
+// ── Receipt modal ──
+function openReceiptModal(url) {
+  document.getElementById("modal-receipt-img").src=url;
+  document.getElementById("receipt-preview-modal").classList.add("open");
+}
+function closeReceiptModal() {
+  document.getElementById("receipt-preview-modal").classList.remove("open");
+}
+
+// ═══════════════════════════════════════════════════════════════
+// UTIL
+// ═══════════════════════════════════════════════════════════════
+function showErr(el, msg) { el.textContent=msg; el.style.display="block"; }
+function statusPill(s) {
+  const map={pending:"pill-pending",confirmed:"pill-confirmed",cancelled:"pill-cancelled",expired:"pill-expired",locked:"pill-locked"};
+  const labels={pending:"Pending",confirmed:"Confirmed",cancelled:"Cancelled",expired:"Expired",locked:"Held"};
+  return `<span class="pill ${map[s]||""}">${labels[s]||s}</span>`;
+}
+
+function refreshAdmin() { loadData().then(()=>renderAdminCurrent()); }
+
+// Close receipt modal on backdrop click
+document.getElementById("receipt-preview-modal").addEventListener("click",function(e){
+  if(e.target===this) closeReceiptModal();
+});
+
+// ─── Boot ───
+init();
+</script>
+</body>
+</html>
